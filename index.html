@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyline Reflex — Cloud9 Booth Challenge</title>
+<meta name="description" content="A 45-second booth-ready reaction mini game. Tap cloud orbs, chase gold, dodge the storm.">
+<style>
+  :root{--bg:#04101f;--panel:#0a1d33;--line:#1d4b73;--text:#f4f9ff;--muted:#a9c6de;--sky:#35b6ff;--gold:#ffd34d;--storm:#ff5c7a;--good:#55e6a5}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;background:radial-gradient(1000px 600px at 80% -10%,#14507f 0,transparent 60%),radial-gradient(800px 500px at 0 110%,#0b3a63 0,transparent 55%),var(--bg);color:var(--text);min-height:100vh}
+  header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:18px clamp(16px,4vw,44px) 8px}
+  h1{margin:0;font-size:clamp(28px,4.5vw,52px);letter-spacing:.02em;text-transform:uppercase}
+  h1 span{color:var(--sky)}
+  .tag{color:var(--muted);margin:4px 0 0;font-size:clamp(14px,2vw,18px)}
+  .tools{display:flex;gap:8px;flex-wrap:wrap}
+  button{font:inherit;cursor:pointer;border:1px solid var(--line);background:#0d2745;color:var(--text);border-radius:999px;padding:10px 16px;font-weight:700}
+  button:hover{border-color:var(--sky)}
+  button.primary{background:var(--sky);color:#02131f;border-color:var(--sky);font-size:20px;padding:14px 30px}
+  main{padding:10px clamp(16px,4vw,44px) 28px;max-width:1280px;margin:0 auto}
+  .hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+  .stat{background:rgba(10,29,51,.85);border:1px solid var(--line);border-radius:16px;padding:10px 14px;text-align:center}
+  .stat b{display:block;font-size:clamp(22px,3.5vw,36px)}
+  .stat small{color:var(--muted);text-transform:uppercase;letter-spacing:.12em}
+  #arena{position:relative;height:min(62vh,620px);min-height:420px;border:2px solid var(--line);border-radius:24px;overflow:hidden;background:linear-gradient(180deg,#07233f,#04101f 70%);touch-action:manipulation;user-select:none}
+  .cloudshape{position:absolute;border-radius:999px;background:rgba(255,255,255,.07);filter:blur(1px);pointer-events:none}
+  .orb{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:3px solid rgba(255,255,255,.85);display:grid;place-items:center;font-weight:900;padding:0;animation:pop .16s ease-out;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  .orb.cloud{background:radial-gradient(circle at 32% 28%,#fff,#8fdcff 45%,#1597dd);color:#06324f}
+  .orb.gold{background:radial-gradient(circle at 32% 28%,#fff8d6,#ffd34d 48%,#e08a00);color:#5c3a00}
+  .orb.storm{background:radial-gradient(circle at 32% 28%,#ffd7de,#ff5c7a 48%,#a11230);color:#fff;border-radius:18px;transform:translate(-50%,-50%) rotate(45deg)}
+  .orb.storm i{transform:rotate(-45deg);font-style:normal}
+  @keyframes pop{from{scale:.4;opacity:0}to{scale:1;opacity:1}}
+  .floater{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:24px;pointer-events:none;animation:rise .8s ease-out forwards;text-shadow:0 2px 8px #000}
+  @keyframes rise{to{transform:translate(-50%,-160%);opacity:0}}
+  .overlay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(2,12,24,.72);backdrop-filter:blur(3px);padding:18px;text-align:center;z-index:5}
+  .card{max-width:640px;background:rgba(10,29,51,.96);border:1px solid var(--line);border-radius:22px;padding:26px}
+  .card h2{margin:0 0 8px;font-size:clamp(26px,4vw,40px)}
+  .card p{color:var(--muted);line-height:1.55}
+  .legend{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin:14px 0;font-weight:700}
+  input{font:inherit;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:#06182b;color:var(--text);text-align:center;margin:6px}
+  .board{margin-top:16px;background:rgba(10,29,51,.85);border:1px solid var(--line);border-radius:16px;padding:14px 18px}
+  .board h2{margin:0 0 8px;font-size:20px}
+  .board ol{margin:0;padding-left:24px;color:var(--muted);columns:2}
+  .board li{padding:2px 0}
+  .board b{color:var(--text)}
+  footer{color:var(--muted);font-size:13px;padding:0 clamp(16px,4vw,44px) 24px;max-width:1280px;margin:0 auto;line-height:1.5}
+  [hidden]{display:none!important}
+  @media(max-width:640px){.hud{grid-template-columns:repeat(2,1fr)}.board ol{columns:1}#arena{min-height:460px}}
+  @media(prefers-reduced-motion:reduce){.orb,.floater{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Skyline <span>Reflex</span></h1>
+    <p class="tag">45 seconds. Tap the cloud orbs, chase the gold, dodge the storm. Built for a Cloud9 fan booth.</p>
+  </div>
+  <div class="tools">
+    <button id="soundBtn" type="button">Sound: on</button>
+    <button id="pauseBtn" type="button" disabled>Pause</button>
+    <button id="fullBtn" type="button">Fullscreen</button>
+  </div>
+</header>
+<main>
+  <section class="hud" aria-label="Game status">
+    <div class="stat"><b id="score">0</b><small>Score</small></div>
+    <div class="stat"><b id="time">45.0</b><small>Seconds</small></div>
+    <div class="stat"><b id="combo">×0</b><small>Combo</small></div>
+    <div class="stat"><b id="best">0</b><small>Booth best</small></div>
+  </section>
+  <section id="arena" aria-label="Skyline Reflex play area">
+    <div class="overlay" id="startOverlay">
+      <div class="card">
+        <h2>Ready to fly?</h2>
+        <p>Orbs appear faster as the clock runs down. Faster taps earn speed bonuses and every clean hit grows your combo. Storm tiles cost 150 points and break the combo; tapping empty sky costs 25.</p>
+        <div class="legend"><span>☁ Cloud +100</span><span>★ Gold +250</span><span>⚡ Storm −150</span></div>
+        <label>Booth name <input id="playerName" maxlength="16" placeholder="Player" autocomplete="off"></label>
+        <p><button class="primary" id="startBtn" type="button">Start 45-second run</button></p>
+        <p>Mouse, touch, or keyboard focus + Enter. One run fits a booth queue.</p>
+      </div>
+    </div>
+    <div class="overlay" id="endOverlay" hidden>
+      <div class="card">
+        <h2 id="endTitle">Run complete</h2>
+        <p id="endStats"></p>
+        <p><button class="primary" id="againBtn" type="button">Play again</button></p>
+        <p><button id="resetBoardBtn" type="button">Reset booth leaderboard</button></p>
+      </div>
+    </div>
+  </section>
+  <section class="board" aria-label="Booth leaderboard">
+    <h2>Booth leaderboard (this device)</h2>
+    <ol id="boardList"><li>No runs yet — be the first name on the board.</li></ol>
+  </section>
+</main>
+<footer>Original mini game created for the Cloud9 x JetBrains Sky's The Limit Hackathon 2026, Category 3. No Riot Games or League of Legends assets are used. AI assistance was used to draft code and copy; scoring logic was prototyped and verified separately (see README). Scores stay in this browser's local storage.</footer>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const arena=$("arena"),scoreEl=$("score"),timeEl=$("time"),comboEl=$("combo"),bestEl=$("best");
+const DURATION=45000;
+let playing=false,paused=false,sound=true,score=0,combo=0,bestCombo=0,hits=0,storms=0,misses=0,reactions=[];
+let startAt=0,pauseAt=0,spawnTimer=null,clockTimer=null,audioCtx=null;
+const boardKey="skyline-reflex-board-v1";
+function board(){try{return JSON.parse(localStorage.getItem(boardKey))||[]}catch{return[]}}
+function renderBoard(){
+  const rows=board();
+  bestEl.textContent=rows.length?rows[0].score:0;
+  $("boardList").innerHTML=rows.length?rows.map(r=>`<li><b>${escapeHtml(r.name)}</b> — ${r.score} pts · ${r.avg} ms avg</li>`).join(""):"<li>No runs yet — be the first name on the board.</li>";
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+for(let i=0;i<9;i++){
+  const c=document.createElement("div");c.className="cloudshape";
+  const w=120+Math.random()*220;c.style.width=w+"px";c.style.height=(w*.28)+"px";
+  c.style.left=(Math.random()*92)+"%";c.style.top=(Math.random()*88)+"%";arena.appendChild(c);
+}
+function beep(freq,dur=.09){
+  if(!sound)return;
+  try{
+    audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();
+    const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.frequency.value=freq;o.type="sine";g.gain.setValueAtTime(.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+dur);
+    o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+dur);
+  }catch{}
+}
+function pointsFor(kind,reactionMs,comboNow){
+  const base=kind==="gold"?250:kind==="cloud"?100:-150;
+  const speed=base>0?Math.max(0,Math.floor((900-reactionMs)/10)):0;
+  const comboBonus=base>0?Math.min(comboNow,10)*5:0;
+  return base+speed+comboBonus;
+}
+function hud(){
+  scoreEl.textContent=score;comboEl.textContent="×"+combo;
+  const left=playing?Math.max(0,DURATION-(performance.now()-startAt)):DURATION;
+  timeEl.textContent=(left/1000).toFixed(1);
+}
+function floater(x,y,text,color){
+  const f=document.createElement("div");f.className="floater";f.textContent=text;f.style.color=color;
+  f.style.left=x+"px";f.style.top=y+"px";arena.appendChild(f);setTimeout(()=>f.remove(),850);
+}
+function spawn(){
+  if(!playing||paused)return;
+  const elapsed=performance.now()-startAt,progress=Math.min(1,elapsed/DURATION);
+  const roll=Math.random(),kind=roll<.10?"gold":roll<.28?"storm":"cloud";
+  const size=Math.round(92-progress*30+(kind==="gold"?-8:0));
+  const rect=arena.getBoundingClientRect(),pad=size/2+8;
+  const x=pad+Math.random()*Math.max(10,rect.width-pad*2),y=pad+Math.random()*Math.max(10,rect.height-pad*2);
+  const orb=document.createElement("button");
+  orb.type="button";orb.className="orb "+kind;orb.style.width=size+"px";orb.style.height=size+"px";
+  orb.style.left=x+"px";orb.style.top=y+"px";
+  orb.innerHTML=kind==="storm"?"<i>⚡</i>":kind==="gold"?"★":"☁";
+  orb.style.fontSize=Math.round(size*.42)+"px";
+  orb.setAttribute("aria-label",kind+" orb");
+  const born=performance.now();
+  const life=1250-progress*450;
+  const expire=setTimeout(()=>{orb.remove();if(kind!=="storm"&&playing){combo=0;hud()}},life);
+  orb.addEventListener("pointerdown",ev=>{
+    ev.stopPropagation();if(!playing||paused)return;
+    clearTimeout(expire);orb.remove();
+    const reaction=Math.round(performance.now()-born);
+    if(kind==="storm"){combo=0;storms++;score+=pointsFor(kind,reaction,0);floater(x,y,"−150","#ff8fa5");beep(160,.16)}
+    else{combo++;bestCombo=Math.max(bestCombo,combo);hits++;reactions.push(reaction);
+      const gained=pointsFor(kind,reaction,combo);score+=gained;
+      floater(x,y,"+"+gained,kind==="gold"?"#ffd34d":"#8fdcff");beep(kind==="gold"?880:560+combo*18)}
+    hud();
+  });
+  arena.appendChild(orb);
+  spawnTimer=setTimeout(spawn,760-progress*430);
+}
+arena.addEventListener("pointerdown",ev=>{
+  if(!playing||paused||ev.target!==arena&&!ev.target.classList.contains("cloudshape"))return;
+  misses++;combo=0;score-=25;
+  const r=arena.getBoundingClientRect();floater(ev.clientX-r.left,ev.clientY-r.top,"−25","#a9c6de");beep(220,.07);hud();
+});
+function start(){
+  document.querySelectorAll(".orb,.floater").forEach(n=>n.remove());
+  score=0;combo=0;bestCombo=0;hits=0;storms=0;misses=0;reactions=[];playing=true;paused=false;
+  $("startOverlay").hidden=true;$("endOverlay").hidden=true;$("pauseBtn").disabled=false;$("pauseBtn").textContent="Pause";
+  startAt=performance.now();hud();spawn();
+  clearInterval(clockTimer);
+  clockTimer=setInterval(()=>{if(paused)return;hud();if(performance.now()-startAt>=DURATION)finish()},100);
+}
+function finish(){
+  playing=false;clearTimeout(spawnTimer);clearInterval(clockTimer);
+  document.querySelectorAll(".orb").forEach(n=>n.remove());
+  $("pauseBtn").disabled=true;timeEl.textContent="0.0";
+  const avg=reactions.length?Math.round(reactions.reduce((a,b)=>a+b,0)/reactions.length):0;
+  const attempts=hits+storms+misses,accuracy=attempts?Math.round(hits/attempts*100):0;
+  const name=($("playerName").value.trim()||"Player").slice(0,16);
+  const rows=board();rows.push({name,score,avg,at:Date.now()});
+  rows.sort((a,b)=>b.score-a.score);localStorage.setItem(boardKey,JSON.stringify(rows.slice(0,8)));
+  $("endTitle").textContent=name+": "+score+" points";
+  $("endStats").textContent=`${hits} clean hits · best combo ×${bestCombo} · ${avg} ms average reaction · ${accuracy}% accuracy · ${storms} storm taps · ${misses} empty-sky taps.`;
+  $("endOverlay").hidden=false;renderBoard();beep(990,.18);
+}
+$("startBtn").addEventListener("click",start);
+$("againBtn").addEventListener("click",start);
+$("resetBoardBtn").addEventListener("click",()=>{localStorage.removeItem(boardKey);renderBoard()});
+$("soundBtn").addEventListener("click",()=>{sound=!sound;$("soundBtn").textContent="Sound: "+(sound?"on":"off")});
+$("pauseBtn").addEventListener("click",()=>{
+  if(!playing)return;
+  if(!paused){paused=true;pauseAt=performance.now();clearTimeout(spawnTimer);$("pauseBtn").textContent="Resume"}
+  else{paused=false;startAt+=performance.now()-pauseAt;$("pauseBtn").textContent="Pause";spawn()}
+});
+$("fullBtn").addEventListener("click",()=>{
+  if(document.fullscreenElement)document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(()=>{});
+});
+document.addEventListener("keydown",ev=>{
+  if(ev.code==="Space"&&!playing&&document.activeElement.tagName!=="INPUT"){ev.preventDefault();start()}
+});
+renderBoard();hud();
+</script>
+</body>
+</html>
