@@ -1,6 +1,5 @@
-// Scoring prototype for Skyline Reflex.
-// Prototyped and run in JetBrains Kotlin Playground (play.kotlinlang.org)
-// during the hackathon submission period; output verified the 629-point check below.
+// Scoring rules of Skyline Reflex, mirrored by pointsFor() in index.html.
+// `main` checks a sample run; `main table` prints every case for tests/parity.mjs.
 
 data class Hit(val kind: String, val reactionMs: Int)
 
@@ -16,7 +15,18 @@ fun pointsFor(hit: Hit, combo: Int): Int {
     return base + speedBonus + comboBonus
 }
 
-fun main() {
+fun printTable() {
+    for (kind in listOf("cloud", "gold", "storm", "sky")) {
+        for (reactionMs in 0..2000) {
+            for (combo in 0..12) {
+                println("$kind $reactionMs $combo ${pointsFor(Hit(kind, reactionMs), combo)}")
+            }
+        }
+    }
+}
+
+fun main(args: Array<String>) {
+    if (args.firstOrNull() == "table") return printTable()
     val hits = listOf(Hit("cloud", 420), Hit("cloud", 350), Hit("gold", 610), Hit("storm", 300), Hit("cloud", 280))
     var combo = 0
     var score = 0

@@ -1,75 +1,60 @@
-# Skyline Reflex — Cloud9 Booth Challenge
+# Skyline Reflex: Cloud9 booth challenge
 
-A 45-second, booth-ready reaction mini game built for **Category 3 (Fan Experience & Booth Mini Game)** of the Cloud9 x JetBrains Sky's The Limit Hackathon 2026.
+A 30-second reaction game for an event booth, for one player or two side by side.
+Entry for Cloud9 x JetBrains "Sky's The Limit" 2026, Category 3 (Event Mini Game).
 
 **Play it:** https://dlate-1201.github.io/skyline-reflex-cloud9-booth/
 
 ## The booth problem
-
-Fan booths need an experience that a visitor understands in seconds, finishes before the queue stalls, and wants to retry immediately. Skyline Reflex is one self-contained web page: no install, no account, no backend, and no personal data leaves the device.
+A visitor has to understand it from a few metres away, finish before the queue
+stalls, and want another go. Skyline Reflex is one web page: no install, no
+account, no server, and nothing leaves the device.
 
 ## How to play
+1. Tap **Tap to play**, or **2 players** to race side by side on one screen.
+2. Pop clouds (+100), grab gold stars (+250), leave the red storm alone (-150, combo reset).
+3. Faster taps add a speed bonus, clean streaks add a combo bonus, a tap on empty sky costs 25.
+4. The sky gets busier as the clock runs down.
+5. A top-five score enters three initials on screen. The page then returns to the attract screen by itself.
 
-1. Enter an optional booth name and start a 45-second run.
-2. Tap cloud orbs (+100) and rare gold orbs (+250) as fast as you can.
-3. Avoid red storm tiles (−150, combo reset) and empty sky (−25, combo reset).
-4. Faster taps earn a speed bonus; consecutive clean hits build a combo bonus.
-5. Orbs spawn faster and shrink slightly as time runs down, so the last 10 seconds feel like a final team fight without copying any game assets.
-6. The result screen shows score, clean hits, best combo, average reaction time, and accuracy. The top eight runs stay on a local booth leaderboard.
+## Running a booth
+- Open `index.html` once; it needs no network after that, including from a downloaded file.
+- A round left untouched for 10 seconds goes back to the attract screen.
+- Staff: hold the top-left corner for 3 seconds on the attract or result screen to clear the leaderboard.
+- Keyboard: Space or 1 starts one player, 2 starts two. Two-player mode needs a multi-touch screen for both to tap at once.
+- Targets differ by shape as well as colour: round cloud, round star, spiked storm.
 
-## Booth-ready details
-
-- **Queue-friendly:** one run is 45 seconds, with instant replay and a leaderboard reset for staff.
-- **Big-screen friendly:** fullscreen button, large targets, high-contrast HUD.
-- **Input friendly:** mouse, touch, and keyboard-focusable orb buttons.
-- **Shape + color coding:** clouds are round, gold is starred, storms are rotated red tiles with a lightning mark, so play does not rely on color alone.
-- **Sound optional:** short WebAudio beeps with an on/off toggle; no audio files.
-- **Offline tolerant:** a single `index.html` with no external assets, fonts, or network calls. Scores use `localStorage` only.
-- **Original assets:** all visuals are CSS shapes and text symbols. No Riot Games or League of Legends assets, logos, or champion IP are used.
-
-## Scoring model
-
+## Scoring
 ```text
 cloud = 100, gold = 250, storm = -150
-speed bonus = max(0, floor((900 - reactionMs) / 10)) for clean hits
-combo bonus = min(combo, 10) * 5 for clean hits
+speed bonus = max(0, floor((900 - reactionMs) / 10))   clean hits
+combo bonus = min(combo, 10) * 5                        clean hits
 empty-sky tap = -25 and combo reset
 ```
 
 ## JetBrains tooling
+IntelliJ IDEA 2026.3.2, free features, no account, driven from its command line.
 
-The scoring model was prototyped in **JetBrains Kotlin Playground** (`play.kotlinlang.org`) before being ported to JavaScript. The exact prototype is in [`prototype/ScoringPrototype.kt`](prototype/ScoringPrototype.kt); running it prints each sample hit and verifies the expected total:
+- `prototype/ScoringPrototype.kt` holds the scoring rules in Kotlin. It was
+  compiled with the Kotlin compiler bundled in IDEA and run on the IDE's runtime.
+- `tests/parity.mjs` compares the game's JavaScript with the Kotlin output over
+  104,052 cases: 0 differences.
+- IDEA's offline inspection (`inspect.bat`, Default profile) covered the project.
+  It reported nothing in the Kotlin file. It led to two small clean-ups in the
+  page style and the test.
 
-```text
-cloud 420ms combo=1 gained=153 score=153
-cloud 350ms combo=2 gained=165 score=318
-gold 610ms combo=3 gained=294 score=612
-storm 300ms combo=0 gained=-150 score=462
-cloud 280ms combo=1 gained=167 score=629
-Skyline Reflex scoring prototype OK: 629
-```
+Junie and JetBrains AI were not used.
 
-This caught the combo-reset behavior for storm tiles before the browser version was wired to pointer events.
+## Run the checks
+    kotlinc prototype/ScoringPrototype.kt -include-runtime -d scoring.jar
+    java -jar scoring.jar
+    java -jar scoring.jar table | node tests/parity.mjs
 
-## Run locally
-
-Open `index.html` in any modern browser, or serve the folder:
-
-```bash
-python3 -m http.server 8000
-# then visit http://localhost:8000
-```
-
-## Tech
-
-- HTML, CSS, and vanilla JavaScript in one file (`index.html`)
-- Kotlin scoring prototype (`prototype/ScoringPrototype.kt`)
-- GitHub Pages for the public demo
-
-## AI disclosure
-
-AI assistance was used during the hackathon submission period to draft code and copy. The game concept, scoring checks, and final submission were reviewed and tested in the browser; the Kotlin prototype above is the verification artifact for the scoring rules.
+## AI use
+The game, its code and these texts were written by AI coding agents working for
+ReSeorch.AI. No Riot Games or League of Legends assets, names or data are used.
+All visuals are drawn by the page itself. Not affiliated with or endorsed by
+Cloud9, JetBrains or Riot Games.
 
 ## License
-
-MIT — see [`LICENSE`](LICENSE).
+MIT, see [`LICENSE`](LICENSE).
